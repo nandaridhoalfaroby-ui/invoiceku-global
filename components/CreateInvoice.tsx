@@ -1,196 +1,541 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { money } from "../lib/invoice";
+import { ui, UiLang } from "../lib/i18n";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+type Item = { name: string; qty: number; price: number };
+
+const extra = {
+  id: {
+    title: "Buat Invoice Global",
+    sub: "Isi, lihat preview langsung, simpan. Beres.",
+    s1: "Data Klien",
+    s2: "Negara dan Pembayaran",
+    s3: "Item dan Total",
+    clientName: "NAMA KLIEN *",
+    clientPlaceholder: "Klien / nama perusahaan",
+    whatsapp: "WHATSAPP",
+    email: "EMAIL",
+    country: "NEGARA / MATA UANG / PAJAK",
+    paymentMethod: "METODE PEMBAYARAN",
+    discount: "DISKON",
+    shipping: "ONGKIR",
+    due: "JATUH TEMPO",
+    days: "hari",
+    itemName: "NAMA ITEM",
+    itemPlaceholder: "cth: Jasa Website",
+    qty: "JUMLAH",
+    price: "HARGA",
+    delete: "Hapus",
+    billedTo: "Ditagihkan ke",
+    subtotal: "Subtotal",
+    total: "Total",
+    payment: "Pembayaran",
+    addItem: "Tambah Item",
+    save: "Simpan Invoice",
+    bankTransfer: "Transfer Bank",
+    cash: "Tunai",
+    creditCard: "Kartu Kredit",
+    defaultItem: "Jasa Freelance",
+    preview: "PREVIEW LANGSUNG",
+    needClient: "Isi nama klien dulu",
+    needItem: "Minimal 1 item berharga di atas 0",
+    tax: "Pajak",
+  },
+  en: {
+    title: "Create Global Invoice",
+    sub: "Fill it, watch the live preview, save. Done.",
+    s1: "Client Details",
+    s2: "Country and Payment",
+    s3: "Items and Total",
+    clientName: "CLIENT NAME *",
+    clientPlaceholder: "Client / company name",
+    whatsapp: "WHATSAPP",
+    email: "EMAIL",
+    country: "COUNTRY / CURRENCY / TAX",
+    paymentMethod: "PAYMENT METHOD",
+    discount: "DISCOUNT",
+    shipping: "SHIPPING",
+    due: "DUE IN",
+    days: "days",
+    itemName: "ITEM NAME",
+    itemPlaceholder: "e.g. Website Service",
+    qty: "QTY",
+    price: "PRICE",
+    delete: "Delete",
+    billedTo: "Billed to",
+    subtotal: "Subtotal",
+    total: "Total",
+    payment: "Payment",
+    addItem: "Add Item",
+    save: "Save Invoice",
+    bankTransfer: "Bank Transfer",
+    cash: "Cash",
+    creditCard: "Credit Card",
+    defaultItem: "Freelance Service",
+    preview: "LIVE PREVIEW",
+    needClient: "Enter a client name first",
+    needItem: "At least 1 item priced above 0",
+    tax: "Tax",
+  },
+} as const;
+
 const COUNTRIES = [
-  { code: "ID", name: "Indonesia", currency: "IDR", taxName: "PPN", taxRate: 11 },
-  { code: "US", name: "United States", currency: "USD", taxName: "Sales Tax", taxRate: 8 },
-  { code: "JP", name: "Japan", currency: "JPY", taxName: "Consumption Tax", taxRate: 10 },
-  { code: "SG", name: "Singapore", currency: "SGD", taxName: "GST", taxRate: 9 },
-  { code: "MY", name: "Malaysia", currency: "MYR", taxName: "SST", taxRate: 8 },
-  { code: "AU", name: "Australia", currency: "AUD", taxName: "GST", taxRate: 10 },
-  { code: "GB", name: "United Kingdom", currency: "GBP", taxName: "VAT", taxRate: 20 },
-  { code: "DE", name: "Germany", currency: "EUR", taxName: "VAT", taxRate: 19 },
-  { code: "FR", name: "France", currency: "EUR", taxName: "VAT", taxRate: 20 },
-  { code: "NL", name: "Netherlands", currency: "EUR", taxName: "VAT", taxRate: 21 },
-  { code: "IN", name: "India", currency: "INR", taxName: "GST", taxRate: 18 },
-  { code: "AE", name: "UAE", currency: "AED", taxName: "VAT", taxRate: 5 },
+  { code: "ID", flag: "🇮🇩", country: "Indonesia", currency: "IDR", taxName: "PPN", taxRate: 11, color: "#fbbf24" },
+  { code: "US", flag: "🇺🇸", country: "United States", currency: "USD", taxName: "Sales Tax", taxRate: 8, color: "#34d399" },
+  { code: "JP", flag: "🇯🇵", country: "Japan", currency: "JPY", taxName: "Consumption Tax", taxRate: 10, color: "#fb7185" },
+  { code: "SG", flag: "🇸🇬", country: "Singapore", currency: "SGD", taxName: "GST", taxRate: 9, color: "#38bdf8" },
+  { code: "MY", flag: "🇲🇾", country: "Malaysia", currency: "MYR", taxName: "SST", taxRate: 8, color: "#a78bfa" },
+  { code: "GB", flag: "🇬🇧", country: "United Kingdom", currency: "GBP", taxName: "VAT", taxRate: 20, color: "#f472b6" },
+  { code: "AU", flag: "🇦🇺", country: "Australia", currency: "AUD", taxName: "GST", taxRate: 10, color: "#2dd4bf" },
 ];
 
-const PAYMENTS = ["Bank Transfer", "QRIS", "Wise", "【entity-PayPal¦canonical_name=PayPal】", "Cash"];
+const PAYMENTS: [string, string][] = [
+  ["Bank Transfer", "🏦"],
+  ["QRIS", "📱"],
+  ["Wise", "🌍"],
+  ["PayPal", "🅿️"],
+  ["Cash", "💵"],
+  ["Credit Card", "💳"],
+];
 
-function money(currency: string, n: number) {
-  try {
-    return new Intl.NumberFormat(currency === "IDR" ? "id-ID" : "en-US", {
-      style: "currency", currency,
-      minimumFractionDigits: currency === "IDR" || currency === "JPY" ? 0 : 2,
-      maximumFractionDigits: currency === "IDR" || currency === "JPY" ? 0 : 2,
-    }).format(n);
-  } catch {
-    return `${currency} ${n.toLocaleString("en-US")}`;
-  }
+const fieldLabel: React.CSSProperties = {
+  display: "block",
+  fontSize: 11,
+  fontWeight: 950,
+  letterSpacing: 1.2,
+  color: "#b6b6c8",
+  marginBottom: 7,
+};
+
+const field: React.CSSProperties = {
+  width: "100%",
+  boxSizing: "border-box",
+  background: "#0b0b12",
+  color: "#fff",
+  border: "1.5px solid #2e2e42",
+  borderRadius: 15,
+  padding: "12px 15px",
+  fontWeight: 650,
+  fontSize: 14.5,
+  outline: "none",
+};
+
+const section: React.CSSProperties = {
+  borderRadius: 24,
+  padding: 22,
+  background: "linear-gradient(155deg, rgba(167,139,250,.10), #0e0e16 58%)",
+  border: "1px solid rgba(167,139,250,.32)",
+  boxShadow: "0 20px 40px rgba(0,0,0,.4)",
+};
+
+function SectionTitle({ n, icon, text }: any) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 18 }}>
+      <span
+        style={{
+          width: 38,
+          height: 38,
+          borderRadius: 13,
+          display: "grid",
+          placeItems: "center",
+          fontWeight: 950,
+          fontSize: 15,
+          color: "#14092e",
+          background: "linear-gradient(135deg,#a78bfa,#ec4899)",
+          boxShadow: "0 10px 24px rgba(167,139,250,.45)",
+        }}
+      >
+        {n}
+      </span>
+      <h3 style={{ margin: 0, fontSize: 17.5, fontWeight: 950, color: "#fff" }}>
+        {icon} {text}
+      </h3>
+    </div>
+  );
 }
 
-const input: React.CSSProperties = {
-  width: "100%", background: "#09090b", color: "#fff", border: "2px solid #27272a",
-  borderRadius: 14, padding: "11px 14px", fontSize: 14, fontWeight: 600, outline: "none",
-};
-const label: React.CSSProperties = {
-  display: "block", fontSize: 11, fontWeight: 900, letterSpacing: 1,
-  textTransform: "uppercase", color: "#a1a1aa", marginBottom: 6,
-};
+export default function CreateInvoice({ lang, defaultClient, onCreate }: any) {
+  const t = ui[(lang as UiLang) || "en"] || ui.en;
+  const x = extra[(lang as UiLang) || "en"] || extra.en;
 
-export default function CreateInvoice({ t, defaultClient, onCreate }: any) {
-  const [clientName, setClientName] = useState(defaultClient || "");
-  const [whatsapp, setWhatsapp] = useState("");
-  const [email, setEmail] = useState("");
-  const [countryCode, setCountryCode] = useState("ID");
-  const [paymentMethod, setPaymentMethod] = useState("Bank Transfer");
-  const [discount, setDiscount] = useState(0);
-  const [shipping, setShipping] = useState(0);
-  const [items, setItems] = useState([{ name: "Freelance Service", qty: 1, price: 1000000 }]);
+  const [client, setClient] = useState<string>(defaultClient || "");
+  const [whatsapp, setWhatsapp] = useState<string>("");
+  const [email, setEmail] = useState<string>("");
+  const [countryCode, setCountryCode] = useState<string>("ID");
+  const [paymentMethod, setPaymentMethod] = useState<string>("Bank Transfer");
+  const [discount, setDiscount] = useState<number>(0);
+  const [shipping, setShipping] = useState<number>(0);
+  const [dueDays, setDueDays] = useState<number>(14);
+  const [items, setItems] = useState<Item[]>([
+    { name: x.defaultItem, qty: 1, price: 1000000 },
+  ]);
 
-  const country = COUNTRIES.find((c) => c.code === countryCode) || COUNTRIES[0];
+  const c = COUNTRIES.find((k) => k.code === countryCode) || COUNTRIES[0];
+  const subtotal = items.reduce((s, it) => s + it.qty * it.price, 0);
+  const safeDiscount = Math.min(Math.max(discount, 0), subtotal);
+  const taxable = subtotal - safeDiscount;
+  const taxAmount = taxable * (c.taxRate / 100);
+  const total = taxable + taxAmount + Math.max(shipping, 0);
+  const valid =
+    client.trim().length > 0 &&
+    items.some((it) => it.name.trim() && it.qty > 0 && it.price > 0);
 
-  const calc = useMemo(() => {
-    const subtotal = items.reduce((s, it) => s + it.qty * it.price, 0);
-    const taxable = Math.max(subtotal - discount, 0);
-    const taxAmount = Math.round(taxable * (country.taxRate / 100));
-    const total = taxable + taxAmount + shipping;
-    return { subtotal, taxAmount, total };
-  }, [items, discount, shipping, country]);
+  const paymentLabel = (v: string) =>
+    v === "Bank Transfer"
+      ? x.bankTransfer
+      : v === "Cash"
+        ? x.cash
+        : v === "Credit Card"
+          ? x.creditCard
+          : v;
 
-  const setItem = (i: number, patch: any) =>
-    setItems(items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
+  const setItem = (i: number, patch: Partial<Item>) =>
+    setItems(items.map((y, j) => (j === i ? { ...y, ...patch } : y)));
 
   const save = () => {
-    if (!clientName.trim()) return alert("Client name is required");
+    if (!valid) return;
+    const due = new Date();
+    due.setDate(due.getDate() + dueDays);
     onCreate({
-      id: `INV-${new Date().getFullYear()}-${String(Date.now()).slice(-3)}`,
-      number: `INV-${new Date().getFullYear()}-${String(Date.now()).slice(-3)}`,
-      clientName: clientName.trim(),
-      whatsapp, email,
-      country: country.name, countryCode: country.code,
-      currency: country.currency,
-      taxName: country.taxName, taxRate: country.taxRate,
-      paymentMethod, items,
-      subtotal: calc.subtotal, discount, shipping,
-      taxAmount: calc.taxAmount, total: calc.total,
-      paidAmount: 0, status: "unpaid",
-      issueDate: new Date().toISOString().slice(0, 10),
-      dueDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
+      id: `inv-${Date.now()}`,
+      number: `INV-${new Date().getFullYear()}-${String(Math.floor(100 + Math.random() * 900))}`,
+      client: client.trim(),
+      whatsapp,
+      email,
+      country: c.country,
+      currency: c.currency,
+      taxName: c.taxName,
+      taxRate: c.taxRate,
+      paymentMethod,
+      discount: safeDiscount,
+      shipping: Math.max(shipping, 0),
+      items: items.filter((it) => it.name.trim()),
+      paidAmount: 0,
+      status: "unpaid",
+      dueDate: due.toISOString().slice(0, 10),
     });
   };
 
   return (
-    <div style={{ background: "#18181b", border: "2px solid #27272a", borderRadius: 24, padding: 24, boxShadow: "0 20px 40px rgba(0,0,0,.35)" }}>
-      <h2 style={{ margin: "0 0 20px", fontSize: 22, fontWeight: 900, color: "#fff" }}>
-        {t?.createTitle || "Create Global Invoice"}
-      </h2>
+    <div style={{ display: "grid", gap: 20, position: "relative" }}>
+      <div
+        style={{
+          position: "absolute",
+          top: -80,
+          right: -40,
+          width: 500,
+          height: 360,
+          borderRadius: "50%",
+          background: "radial-gradient(circle, rgba(167,139,250,.22), transparent 70%)",
+          pointerEvents: "none",
+        }}
+      />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 14 }}>
-        <div><label style={label}>Client Name</label>
-          <input style={input} value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Client / company name" /></div>
-        <div><label style={label}>WhatsApp</label>
-          <input style={input} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+62 / +1 / +44..." /></div>
-        <div><label style={label}>Email</label>
-          <input style={input} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="client@company.com" /></div>
-        <div><label style={label}>Country / Currency / Tax</label>
-          <select style={input} value={countryCode} onChange={(e) => setCountryCode(e.target.value)}>
-            {COUNTRIES.map((c) => (
-              <option key={c.code} value={c.code}>{c.code} - {c.name} - {c.currency} - {c.taxName} {c.taxRate}%</option>
-            ))}
-          </select></div>
-        <div><label style={label}>Payment Method</label>
-          <select style={input} value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
-            {PAYMENTS.map((p) => <option key={p}>{p}</option>)}
-          </select></div>
-        <div><label style={label}>Discount ({country.currency})</label>
-          <input style={input} type="number" value={discount} onChange={(e) => setDiscount(+e.target.value || 0)} /></div>
-        <div><label style={label}>Shipping ({country.currency})</label>
-          <input style={input} type="number" value={shipping} onChange={(e) => setShipping(+e.target.value || 0)} /></div>
+      <div style={{ position: "relative" }}>
+        <span style={{ fontSize: 11, fontWeight: 950, letterSpacing: 2.5, color: "#a78bfa" }}>
+          INVOICEKU • CREATE
+        </span>
+        <h2 style={{ margin: "6px 0 0", fontSize: 40, fontWeight: 950, letterSpacing: -1.2, color: "#fff", lineHeight: 1 }}>
+          ➕ {x.title}
+        </h2>
+        <p style={{ margin: "10px 0 0", fontSize: 14.5, fontWeight: 650, color: "#b6b6c8" }}>{x.sub}</p>
       </div>
 
-      <p style={{ margin: "14px 0 0", fontSize: 13, fontWeight: 700, color: "#d4d4d8" }}>
-        Detected: {country.name} ({country.code})<br />
-        Currency: {country.currency} • Tax: {country.taxName} {country.taxRate}%
-      </p>
-
-      <h3 style={{ margin: "22px 0 12px", fontSize: 16, fontWeight: 900, color: "#fff" }}>Items</h3>
-      <div style={{ display: "grid", gap: 10 }}>
-        {items.map((it, i) => (
-          <div key={i} style={{ display: "grid", gridTemplateColumns: "2fr 120px 1fr auto", gap: 10, alignItems: "end" }}>
-            <div><label style={label}>Item Name</label>
-              <input style={input} value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} /></div>
-            <div><label style={label}>Qty</label>
-              <input style={input} type="number" min={1} value={it.qty} onChange={(e) => setItem(i, { qty: Math.max(+e.target.value || 1, 1) })} /></div>
-            <div><label style={label}>Price ({country.currency})</label>
-              <input style={input} type="number" value={it.price} onChange={(e) => setItem(i, { price: +e.target.value || 0 })} /></div>
-            <button onClick={() => setItems(items.filter((_, idx) => idx !== i))}
-              style={{ padding: "11px 16px", borderRadius: 999, fontWeight: 800, cursor: "pointer", background: "rgba(239,68,68,.12)", color: "#f87171", border: "2px solid rgba(239,68,68,.45)" }}>
-              Delete
-            </button>
-          </div>
-        ))}
-      </div>
-
-      {/* ===== PREVIEW: kertas putih, teks gelap eksplisit ===== */}
-      <div style={{ marginTop: 22, background: "#ffffff", color: "#18181b", borderRadius: 20, padding: 28, boxShadow: "0 20px 40px rgba(0,0,0,.35)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
+      <div style={{ ...section, position: "relative" }}>
+        <SectionTitle n="1" icon="👤" text={x.s1} />
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 14 }}>
           <div>
-            <p style={{ margin: 0, fontSize: 11, fontWeight: 900, letterSpacing: 3, color: "#b45309" }}>INVOICEKU GLOBAL</p>
-            <h3 style={{ margin: "4px 0 0", fontSize: 26, fontWeight: 900, color: "#09090b" }}>Invoice</h3>
-            <p style={{ margin: "6px 0 0", fontSize: 13, fontWeight: 600, color: "#52525b" }}>
-              Billed to: <b style={{ color: "#18181b" }}>{clientName || "Client / company name"}</b>
-              {email ? ` • ${email}` : ""}
-            </p>
+            <label style={fieldLabel}>{x.clientName}</label>
+            <input
+              style={{ ...field, borderColor: client.trim() ? "rgba(52,211,153,.6)" : "#2e2e42" }}
+              value={client}
+              onChange={(e) => setClient(e.target.value)}
+              placeholder={x.clientPlaceholder}
+            />
           </div>
-          <span style={{ background: "#18181b", color: "#FFC837", borderRadius: 999, padding: "5px 12px", fontSize: 11, fontWeight: 900 }}>
-            {country.code} • {country.currency}
-          </span>
+          <div>
+            <label style={fieldLabel}>💬 {x.whatsapp}</label>
+            <input style={field} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+62 / +1 / +44..." />
+          </div>
+          <div>
+            <label style={fieldLabel}>✉️ {x.email}</label>
+            <input style={field} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="client@company.com" />
+          </div>
+        </div>
+      </div>
+
+      <div style={{ ...section, position: "relative" }}>
+        <SectionTitle n="2" icon="🌍" text={x.s2} />
+        <label style={fieldLabel}>{x.country}</label>
+        <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
+          {COUNTRIES.map((k) => {
+            const active = countryCode === k.code;
+            return (
+              <button
+                key={k.code}
+                onClick={() => setCountryCode(k.code)}
+                style={{
+                  padding: "10px 15px",
+                  borderRadius: 16,
+                  cursor: "pointer",
+                  textAlign: "left",
+                  transition: "all .2s ease",
+                  background: active ? `linear-gradient(135deg, ${k.color}38, ${k.color}14)` : "#12121c",
+                  border: `1.5px solid ${active ? k.color : "#2a2a3c"}`,
+                  boxShadow: active ? `0 12px 26px ${k.color}40` : "none",
+                  transform: active ? "translateY(-2px)" : "none",
+                }}
+              >
+                <span style={{ display: "block", fontSize: 14, fontWeight: 950, color: "#fff" }}>
+                  {k.flag} {k.country}
+                </span>
+                <span style={{ display: "block", marginTop: 2, fontSize: 11.5, fontWeight: 850, color: active ? k.color : "#8b8b9c" }}>
+                  {k.currency} • {k.taxName} {k.taxRate}%
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        <div style={{ marginTop: 20, borderTop: "2px solid #e4e4e7" }}>
+        <label style={{ ...fieldLabel, marginTop: 20 }}>{x.paymentMethod}</label>
+        <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
+          {PAYMENTS.map(([v, icon]) => {
+            const active = paymentMethod === v;
+            return (
+              <button
+                key={v}
+                onClick={() => setPaymentMethod(v)}
+                style={{
+                  padding: "10px 17px",
+                  borderRadius: 999,
+                  cursor: "pointer",
+                  fontSize: 13.5,
+                  fontWeight: 900,
+                  transition: "all .2s ease",
+                  background: active ? "linear-gradient(135deg,#a78bfa,#7c3aed)" : "#12121c",
+                  color: active ? "#fff" : "#b6b6c8",
+                  border: `1.5px solid ${active ? "#a78bfa" : "#2a2a3c"}`,
+                  boxShadow: active ? "0 12px 26px rgba(167,139,250,.42)" : "none",
+                }}
+              >
+                {icon} {paymentLabel(v)}
+              </button>
+            );
+          })}
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 14, marginTop: 20 }}>
+          <div>
+            <label style={fieldLabel}>🏷️ {x.discount} ({c.currency})</label>
+            <input style={field} type="number" min={0} value={discount} onChange={(e) => setDiscount(Number(e.target.value) || 0)} />
+          </div>
+          <div>
+            <label style={fieldLabel}>🚚 {x.shipping} ({c.currency})</label>
+            <input style={field} type="number" min={0} value={shipping} onChange={(e) => setShipping(Number(e.target.value) || 0)} />
+          </div>
+          <div>
+            <label style={fieldLabel}>📅 {x.due}</label>
+            <div style={{ display: "flex", gap: 7 }}>
+              {[7, 14, 30].map((d) => (
+                <button
+                  key={d}
+                  onClick={() => setDueDays(d)}
+                  style={{
+                    flex: 1,
+                    padding: "12px 0",
+                    borderRadius: 14,
+                    cursor: "pointer",
+                    fontSize: 13,
+                    fontWeight: 950,
+                    background: dueDays === d ? "linear-gradient(135deg,#f472b6,#db2777)" : "#12121c",
+                    color: dueDays === d ? "#fff" : "#b6b6c8",
+                    border: `1.5px solid ${dueDays === d ? "#f472b6" : "#2a2a3c"}`,
+                  }}
+                >
+                  {d} {x.days}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ ...section, position: "relative" }}>
+        <SectionTitle n="3" icon="🧾" text={x.s3} />
+        <div style={{ display: "grid", gap: 12 }}>
           {items.map((it, i) => (
-            <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 16, padding: "12px 0", borderBottom: "1px solid #e4e4e7" }}>
-              <span style={{ fontSize: 14, fontWeight: 700, color: "#18181b" }}>
-                {it.name || "Item"} <span style={{ color: "#71717a" }}>x{it.qty}</span>
+            <div
+              key={i}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 90px 170px 150px auto",
+                gap: 10,
+                alignItems: "end",
+                background: "rgba(0,0,0,.28)",
+                border: "1px solid #26263a",
+                borderRadius: 18,
+                padding: 14,
+              }}
+            >
+              <div>
+                <label style={fieldLabel}>{x.itemName}</label>
+                <input style={field} value={it.name} placeholder={x.itemPlaceholder} onChange={(e) => setItem(i, { name: e.target.value })} />
+              </div>
+              <div>
+                <label style={fieldLabel}>{x.qty}</label>
+                <input style={field} type="number" min={1} value={it.qty} onChange={(e) => setItem(i, { qty: Math.max(Number(e.target.value) || 0, 0) })} />
+              </div>
+              <div>
+                <label style={fieldLabel}>{x.price} ({c.currency})</label>
+                <input style={field} type="number" min={0} value={it.price} onChange={(e) => setItem(i, { price: Math.max(Number(e.target.value) || 0, 0) })} />
+              </div>
+              <div>
+                <label style={fieldLabel}>= {x.subtotal.toUpperCase()}</label>
+                <p style={{ margin: 0, padding: "12px 4px", fontSize: 15, fontWeight: 950, color: "#a78bfa", whiteSpace: "nowrap" }}>
+                  {money(c.currency, it.qty * it.price)}
+                </p>
+              </div>
+              <button
+                disabled={items.length === 1}
+                onClick={() => setItems(items.filter((_, j) => j !== i))}
+                style={{
+                  padding: "12px 16px",
+                  borderRadius: 999,
+                  fontWeight: 900,
+                  cursor: items.length === 1 ? "not-allowed" : "pointer",
+                  opacity: items.length === 1 ? 0.35 : 1,
+                  background: "rgba(251,113,133,.12)",
+                  color: "#fb7185",
+                  border: "1.5px solid rgba(251,113,133,.5)",
+                }}
+              >
+                🗑️ {x.delete}
+              </button>
+            </div>
+          ))}
+        </div>
+        <button
+          onClick={() => setItems([...items, { name: "", qty: 1, price: 0 }])}
+          style={{
+            marginTop: 14,
+            width: "100%",
+            padding: "14px 0",
+            borderRadius: 16,
+            fontWeight: 950,
+            fontSize: 14,
+            cursor: "pointer",
+            background: "rgba(167,139,250,.10)",
+            color: "#c4b5fd",
+            border: "1.5px dashed rgba(167,139,250,.6)",
+          }}
+        >
+          ➕ {x.addItem}
+        </button>
+      </div>
+
+      <div
+        style={{
+          position: "relative",
+          borderRadius: 28,
+          padding: 28,
+          overflow: "hidden",
+          color: "#fff",
+          background: `linear-gradient(140deg, ${c.color}30, #101018 52%, rgba(167,139,250,.16))`,
+          border: `1.5px solid ${c.color}66`,
+          boxShadow: `0 28px 56px rgba(0,0,0,.5), 0 0 40px ${c.color}22`,
+        }}
+      >
+        <div style={{ position: "absolute", top: -60, right: -20, fontSize: 170, opacity: 0.08 }}>{c.flag}</div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", position: "relative" }}>
+          <p style={{ margin: 0, fontSize: 11, fontWeight: 950, letterSpacing: 3.5, color: "#FFC837" }}>INVOICEKU GLOBAL</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <span style={{ background: "rgba(167,139,250,.2)", color: "#c4b5fd", border: "1px solid rgba(167,139,250,.55)", borderRadius: 999, padding: "5px 13px", fontSize: 11, fontWeight: 950, letterSpacing: 1.5 }}>
+              👁️ {x.preview}
+            </span>
+            <span style={{ background: c.color + "2b", color: c.color, border: `1px solid ${c.color}77`, borderRadius: 999, padding: "5px 13px", fontSize: 11, fontWeight: 950 }}>
+              {c.flag} {c.code} • {c.currency}
+            </span>
+          </div>
+        </div>
+
+        <h3 style={{ margin: "12px 0 0", fontSize: 32, fontWeight: 950, letterSpacing: -0.8, position: "relative" }}>Invoice</h3>
+        <p style={{ margin: "8px 0 0", fontSize: 14, fontWeight: 650, color: "#c9c9d8", position: "relative" }}>
+          {x.billedTo}: <b style={{ color: "#fff", fontSize: 16 }}>{client.trim() || x.clientPlaceholder}</b>
+          {email ? ` • ✉️ ${email}` : ""}
+          {whatsapp ? ` • 💬 ${whatsapp}` : ""}
+        </p>
+
+        <div style={{ borderTop: "1px solid #2e2e42", marginTop: 20, paddingTop: 16, display: "grid", gap: 10, position: "relative" }}>
+          {items.map((it, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 16, fontSize: 14.5, fontWeight: 700, color: "#e2e2ec" }}>
+              <span>
+                {it.name || "—"} <span style={{ color: "#8b8b9c" }}>×{it.qty}</span>
               </span>
-              <span style={{ fontSize: 14, fontWeight: 800, color: "#18181b" }}>{money(country.currency, it.qty * it.price)}</span>
+              <b>{money(c.currency, it.qty * it.price)}</b>
             </div>
           ))}
         </div>
 
-        <div style={{ marginTop: 16, marginLeft: "auto", width: 300, maxWidth: "100%", display: "grid", gap: 6 }}>
-          {[
-            ["Subtotal", money(country.currency, calc.subtotal)],
-            ...(discount > 0 ? [["Discount", "-" + money(country.currency, discount)]] : []),
-            [`${country.taxName} ${country.taxRate}%`, money(country.currency, calc.taxAmount)],
-            ...(shipping > 0 ? [["Shipping", money(country.currency, shipping)]] : []),
-          ].map(([k, v]) => (
-            <div key={k} style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 700, color: "#52525b" }}>
-              <span>{k}</span><span style={{ color: "#18181b" }}>{v}</span>
-            </div>
-          ))}
-          <div style={{ display: "flex", justifyContent: "space-between", borderTop: "2px solid #18181b", paddingTop: 10, fontSize: 17, fontWeight: 900, color: "#09090b" }}>
-            <span>Total</span><span>{money(country.currency, calc.total)}</span>
+        <div style={{ marginLeft: "auto", width: 320, maxWidth: "100%", marginTop: 20, display: "grid", gap: 8, fontSize: 14, fontWeight: 700, color: "#c9c9d8", position: "relative" }}>
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span>{x.subtotal}</span>
+            <span>{money(c.currency, subtotal)}</span>
           </div>
-          <p style={{ margin: "6px 0 0", fontSize: 12, fontWeight: 600, color: "#71717a" }}>
-            Payment: {paymentMethod} • {country.name}
+          {safeDiscount > 0 && (
+            <div style={{ display: "flex", justifyContent: "space-between", color: "#34d399" }}>
+              <span>🏷️ {x.discount}</span>
+              <span>-{money(c.currency, safeDiscount)}</span>
+            </div>
+          )}
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span>{x.tax} • {c.taxName} {c.taxRate}%</span>
+            <span>{money(c.currency, taxAmount)}</span>
+          </div>
+          {shipping > 0 && (
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span>🚚 {x.shipping}</span>
+              <span>{money(c.currency, shipping)}</span>
+            </div>
+          )}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `2px solid ${c.color}`, paddingTop: 12, marginTop: 4 }}>
+            <span style={{ fontSize: 15, fontWeight: 950, color: "#fff" }}>{x.total}</span>
+            <span style={{ fontSize: 24, fontWeight: 950, color: c.color, letterSpacing: -0.5 }}>{money(c.currency, total)}</span>
+          </div>
+          <p style={{ margin: 0, fontSize: 12.5, fontWeight: 650, color: "#9a9aa8", textAlign: "right" }}>
+            {x.payment}: {paymentLabel(paymentMethod)} • {c.flag} {c.country} • 📅 {dueDays} {x.days}
           </p>
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
-        <button onClick={() => setItems([...items, { name: "", qty: 1, price: 0 }])}
-          style={{ padding: "12px 20px", borderRadius: 999, fontWeight: 800, cursor: "pointer", background: "transparent", color: "#fff", border: "2px solid #3f3f46" }}>
-          + Item
+      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", position: "relative" }}>
+        <button
+          onClick={save}
+          disabled={!valid}
+          style={{
+            flex: 1,
+            minWidth: 240,
+            padding: "17px 28px",
+            borderRadius: 999,
+            fontWeight: 950,
+            fontSize: 16,
+            border: "none",
+            cursor: valid ? "pointer" : "not-allowed",
+            opacity: valid ? 1 : 0.45,
+            background: "linear-gradient(135deg,#a78bfa,#7c3aed 55%,#ec4899)",
+            color: "#fff",
+            boxShadow: valid ? "0 18px 38px rgba(124,58,237,.45)" : "none",
+          }}
+        >
+          💾 {x.save} • {money(c.currency, total)}
         </button>
-        <button onClick={save}
-          style={{ padding: "12px 24px", borderRadius: 999, fontWeight: 900, cursor: "pointer", background: "#FFC837", color: "#18181b", border: "2px solid #FFC837" }}>
-          Save Invoice
-        </button>
+        {!valid && (
+          <span style={{ fontSize: 13, fontWeight: 850, color: "#fbbf24" }}>
+            ⚠️ {!client.trim() ? x.needClient : x.needItem}
+          </span>
+        )}
       </div>
     </div>
   );
