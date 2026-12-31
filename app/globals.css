@@ -22,19 +22,10 @@ body {
   color: #ffffff;
   font-family: Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
 }
 
-/* ---------- Typography ---------- */
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-p {
+h1, h2, h3, h4, h5, h6, p {
   margin-top: 0;
 }
 
@@ -43,35 +34,219 @@ a {
   text-decoration: none;
 }
 
-/* ---------- Form elements ---------- */
+/* ---------- Card ---------- */
+
+.card,
+.panel,
+.box,
+.section-card {
+  background: #18181b;
+  border: 2px solid #27272a;
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+}
+
+.stat-card {
+  background: #18181b;
+  border: 2px solid #27272a;
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+}
+
+.stat-card.gold,
+.card.gold {
+  border-color: rgba(255, 200, 55, 0.4);
+}
+
+/* ---------- Buttons ---------- */
 
 button,
-input,
-select,
-textarea {
+.btn,
+.button {
   font-family: inherit;
-  font-size: inherit;
-}
-
-button {
+  font-size: 14px;
+  font-weight: 800;
+  background: #27272a;
+  color: #ffffff;
+  border: 2px solid #3f3f46;
+  border-radius: 999px;
+  padding: 10px 18px;
   cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
-button:disabled {
+button:hover,
+.btn:hover,
+.button:hover {
+  background: #3f3f46;
+  transform: translateY(-1px);
+}
+
+button:disabled,
+.btn:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+  transform: none;
+}
+
+/* Aksi utama: emas */
+.btn-primary,
+.btn-gold,
+.primary,
+.gold-btn,
+button.primary {
+  background: #ffc837;
+  color: #18181b;
+  border-color: #ffc837;
+}
+
+.btn-primary:hover,
+.btn-gold:hover,
+.primary:hover,
+.gold-btn:hover,
+button.primary:hover {
+  background: #ffd95e;
+  border-color: #ffd95e;
+}
+
+/* Aksi biasa: outline */
+.btn-outline,
+.btn-secondary,
+.secondary,
+.outline-btn {
+  background: transparent;
+  color: #ffffff;
+  border-color: #3f3f46;
+}
+
+.btn-outline:hover,
+.btn-secondary:hover,
+.secondary:hover,
+.outline-btn:hover {
+  background: #27272a;
+  border-color: #ffc837;
+  color: #ffc837;
+}
+
+/* Delete / bahaya: merah */
+.btn-danger,
+.danger,
+.delete-btn,
+button.danger {
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.btn-danger:hover,
+.danger:hover,
+.delete-btn:hover,
+button.danger:hover {
+  background: #ef4444;
+  color: #ffffff;
+  border-color: #ef4444;
+}
+
+/* WhatsApp */
+.btn-wa,
+.wa-btn,
+.whatsapp {
+  background: #22c55e;
+  color: #052e16;
+  border-color: #22c55e;
+}
+
+.btn-wa:hover,
+.wa-btn:hover,
+.whatsapp:hover {
+  background: #4ade80;
+  border-color: #4ade80;
+}
+
+/* ---------- Sidebar ---------- */
+
+.sidebar,
+aside {
+  background: #0c0c0e;
+  color: #ffffff;
+}
+
+.sidebar button,
+.sidebar .btn,
+.nav-btn,
+.menu-btn,
+aside button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: #d4d4d8;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  padding: 12px 16px;
+  font-weight: 800;
+}
+
+.sidebar button:hover,
+.nav-btn:hover,
+.menu-btn:hover,
+aside button:hover {
+  background: #18181b;
+  color: #ffffff;
+  transform: none;
+}
+
+.sidebar button.active,
+.nav-btn.active,
+.menu-btn.active,
+aside button.active {
+  background: #ffc837;
+  color: #18181b;
+  border-color: #ffc837;
+}
+
+/* ---------- Form ---------- */
+
+label,
+.label {
+  display: block;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #a1a1aa;
+  margin-bottom: 6px;
 }
 
 input,
 select,
-textarea {
+textarea,
+.input,
+.select,
+.textarea {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  width: 100%;
+  background: #09090b;
+  color: #ffffff;
+  border: 2px solid #27272a;
+  border-radius: 14px;
+  padding: 11px 14px;
   outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 input:focus,
 select:focus,
-textarea:focus {
-  border-color: #ffc837 !important;
+textarea:focus,
+.input:focus {
+  border-color: #ffc837;
   box-shadow: 0 0 0 3px rgba(255, 200, 55, 0.18);
 }
 
@@ -80,8 +255,11 @@ textarea::placeholder {
   color: #71717a;
 }
 
-/* Angka di input type number: panah kecilnya disembunyiin
-   biar tampilan harga / qty bersih */
+input[type="date"],
+select {
+  color-scheme: dark;
+}
+
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
@@ -93,20 +271,151 @@ input[type="number"] {
   appearance: textfield;
 }
 
-/* Tanggal & dropdown di tema gelap biar ikonnya kelihatan */
-input[type="date"],
-select {
-  color-scheme: dark;
+.form-group,
+.field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
 }
 
-/* ---------- Selection ---------- */
+.form-row,
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+}
+
+/* ---------- Badge / status ---------- */
+
+.badge,
+.status,
+.pill,
+.tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  background: #27272a;
+  color: #d4d4d8;
+}
+
+.badge.paid,
+.status.paid,
+.paid {
+  background: #34d399;
+  color: #18181b;
+}
+
+.badge.partial,
+.status.partial,
+.partial {
+  background: #ffc837;
+  color: #18181b;
+}
+
+.badge.unpaid,
+.status.unpaid,
+.unpaid {
+  background: #27272a;
+  color: #d4d4d8;
+}
+
+.badge.overdue,
+.status.overdue,
+.overdue {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+/* ---------- Table ---------- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #a1a1aa;
+  padding: 10px 12px;
+  border-bottom: 2px solid #27272a;
+}
+
+td {
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  border-bottom: 1px solid #27272a;
+  vertical-align: middle;
+}
+
+tbody tr:hover {
+  background: rgba(255, 200, 55, 0.04);
+}
+
+/* ---------- Invoice preview ----------
+   Kertas putih, teks WAJIB gelap.
+   Ini yang kemarin bikin preview kelihatan kosong:
+   teksnya putih warisan body, di atas putih. */
+
+.preview,
+.invoice-preview,
+.preview-box,
+.paper,
+[class*="preview"] {
+  background: #ffffff;
+  color: #18181b;
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+}
+
+.preview *,
+.invoice-preview *,
+.preview-box *,
+.paper *,
+[class*="preview"] * {
+  color: inherit;
+}
+
+.preview h1, .preview h2, .preview h3,
+.invoice-preview h1, .invoice-preview h2, .invoice-preview h3,
+[class*="preview"] h1, [class*="preview"] h2, [class*="preview"] h3 {
+  color: #09090b;
+}
+
+.preview td, .preview th,
+.invoice-preview td, .invoice-preview th,
+[class*="preview"] td, [class*="preview"] th {
+  color: #18181b;
+  border-bottom-color: #e4e4e7;
+}
+
+.preview input,
+.preview select,
+.preview textarea,
+[class*="preview"] input,
+[class*="preview"] select,
+[class*="preview"] textarea {
+  background: #ffffff;
+  color: #18181b;
+  border-color: #e4e4e7;
+}
+
+/* ---------- Selection & scrollbar ---------- */
 
 ::selection {
   background: #ffc837;
   color: #18181b;
 }
-
-/* ---------- Scrollbar ---------- */
 
 ::-webkit-scrollbar {
   width: 10px;
@@ -132,28 +441,12 @@ select {
   scrollbar-color: #3f3f46 #09090b;
 }
 
-/* ---------- Images & media ---------- */
-
-img,
-svg,
-video {
+img, svg, video {
   max-width: 100%;
   display: block;
 }
 
-/* ---------- Tables (Reports / Invoice list) ---------- */
-
-table {
-  border-collapse: collapse;
-  width: 100%;
-}
-
-th,
-td {
-  text-align: left;
-}
-
-/* ---------- Print (Download PDF / cetak invoice) ---------- */
+/* ---------- Print ---------- */
 
 @media print {
   body {
@@ -161,7 +454,9 @@ td {
     color: #000000;
   }
 
-  button {
+  button,
+  .sidebar,
+  aside {
     display: none !important;
   }
 }
