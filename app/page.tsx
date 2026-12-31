@@ -55,7 +55,7 @@ export default function Home() {
           <CreateInvoice
             t={t}
             defaultClient={selectedClient}
-            onCreate={(invoice) => {
+            onCreate={(invoice: Invoice) => {
               setInvoices([invoice, ...invoices]);
               setPage("invoice");
             }}
@@ -74,7 +74,7 @@ export default function Home() {
           <Clients
             invoices={invoices}
             t={t}
-            onSelectClient={(name) => {
+            onSelectClient={(name: string) => {
               setSelectedClient(name);
               setPage("buat");
             }}
