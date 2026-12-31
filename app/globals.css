@@ -1,211 +1,167 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap");
+/* ============================================
+   InvoiceKu Global - Global Styles
+   Black & Gold theme
+   ============================================ */
 
-* { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; }
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
 
 body {
-  font-family: "Inter", system-ui, -apple-system, Arial, sans-serif;
-  background:
-    radial-gradient(circle at top right, rgba(245,197,66,.28), transparent 34%),
-    radial-gradient(circle at bottom left, rgba(124,58,237,.18), transparent 36%),
-    linear-gradient(135deg, #fff8e6 0%, #eef2ff 52%, #ecfdf5 100%);
-  color: #111827;
+  background: #09090b;
+  color: #ffffff;
+  font-family: Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
 }
 
-h1, h2, h3, p { margin-top: 0; }
-h1 { font-size: 34px; font-weight: 900; letter-spacing: -1px; }
-h2 { font-size: 28px; font-weight: 900; letter-spacing: -.8px; }
+/* ---------- Typography ---------- */
 
-main > aside {
-  background:
-    radial-gradient(circle at 50% 0%, rgba(245,197,66,.32), transparent 42%),
-    linear-gradient(180deg, #080808 0%, #17120a 58%, #000 100%) !important;
-  border-right: 1px solid rgba(245,197,66,.35);
-  box-shadow: 24px 0 60px rgba(0,0,0,.28);
-  position: sticky;
-  top: 0;
-  height: 100vh;
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin-top: 0;
 }
 
-main > aside h1 {
-  font-size: 40px;
-  background: linear-gradient(90deg, #fff3b0, #f5c542, #ff8a00);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent !important;
-  margin-bottom: 8px;
+a {
+  color: inherit;
+  text-decoration: none;
 }
 
-main > aside p {
-  color: rgba(255,255,255,.78);
-  line-height: 1.55;
-  font-size: 15px;
-}
+/* ---------- Form elements ---------- */
 
-.card {
-  background: rgba(255,255,255,.92);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255,255,255,.95);
-  border-radius: 28px;
-  padding: 28px;
-  box-shadow: 0 24px 60px rgba(17,24,39,.12);
-  transition: .25s ease;
-}
-
-.card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 32px 72px rgba(17,24,39,.17);
-}
-
-.card h2 {
-  background: linear-gradient(90deg, #111827, #92400e, #6d28d9);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.card small {
-  display: block;
-  text-transform: uppercase;
-  letter-spacing: 1.6px;
-  font-size: 11px;
-  font-weight: 900;
-  color: #6b7280;
-  margin-bottom: 8px;
-}
-
-button, input, select, textarea {
-  font-family: "Inter", system-ui, Arial, sans-serif;
-}
-
-label {
-  display: grid;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 800;
-  color: #374151;
-}
-
-input, select, textarea {
-  width: 100%;
-  min-height: 52px;
-  padding: 13px 15px;
-  border: 2px solid #e5e7eb;
-  border-radius: 16px;
-  background: #fff;
-  color: #111827;
-  font-size: 15px;
-  font-weight: 600;
-  outline: none;
-  transition: .2s ease;
-}
-
-input::placeholder { color: #9ca3af; font-weight: 500; }
-
-input:focus, select:focus, textarea:focus {
-  border-color: #f5c542;
-  box-shadow: 0 0 0 4px rgba(245,197,66,.24);
-  transform: translateY(-1px);
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
 }
 
 button {
   cursor: pointer;
-  border: 0;
-  min-height: 48px;
-  border-radius: 16px;
-  padding: 12px 18px;
-  font-size: 15px;
-  font-weight: 900;
-  color: #111827;
-  background: linear-gradient(135deg, #ffe27a, #f5c542 52%, #ff8a00);
-  box-shadow: 0 14px 30px rgba(245,197,66,.42);
-  transition: .2s ease;
 }
 
-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 20px 40px rgba(245,197,66,.52);
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
-button:active { transform: scale(.98); }
-
-button.secondary {
-  background: #fff;
-  color: #111827;
-  border: 2px solid #e5e7eb;
-  box-shadow: none;
+input,
+select,
+textarea {
+  outline: none;
 }
 
-button.success {
-  background: linear-gradient(135deg, #34d399, #059669);
-  color: #fff;
-  box-shadow: 0 14px 30px rgba(5,150,105,.32);
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #ffc837 !important;
+  box-shadow: 0 0 0 3px rgba(255, 200, 55, 0.18);
 }
 
-button.danger {
-  background: #fff;
-  color: #dc2626;
-  border: 2px solid #fecaca;
-  box-shadow: none;
+input::placeholder,
+textarea::placeholder {
+  color: #71717a;
 }
 
-button.whatsapp {
-  background: linear-gradient(135deg, #25d366, #128c7e);
-  color: #fff;
-  box-shadow: 0 14px 30px rgba(37,211,102,.32);
+/* Angka di input type number: panah kecilnya disembunyiin
+   biar tampilan harga / qty bersih */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
-a { text-decoration: none; }
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
 
-/* FIX 1: badge tidak melar lagi */
-.badge,
-.status-paid,
-.status-unpaid {
-  align-self: flex-start;
-  height: fit-content;
-  width: fit-content;
-  white-space: nowrap;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 11px;
+/* Tanggal & dropdown di tema gelap biar ikonnya kelihatan */
+input[type="date"],
+select {
+  color-scheme: dark;
+}
+
+/* ---------- Selection ---------- */
+
+::selection {
+  background: #ffc837;
+  color: #18181b;
+}
+
+/* ---------- Scrollbar ---------- */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3f3f46;
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 900;
+  border: 2px solid #09090b;
 }
 
-.badge {
-  background: #111827;
-  color: #f5c542;
+::-webkit-scrollbar-thumb:hover {
+  background: #ffc837;
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 999px;
-  background: #fff7d6;
-  border: 1px solid #f5c542;
-  font-size: 13px;
-  font-weight: 800;
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3f3f46 #09090b;
 }
 
-.status-paid {
-  background: #dcfce7;
-  color: #166534;
+/* ---------- Images & media ---------- */
+
+img,
+svg,
+video {
+  max-width: 100%;
+  display: block;
 }
 
-.status-unpaid {
-  background: #fef3c7;
-  color: #92400e;
+/* ---------- Tables (Reports / Invoice list) ---------- */
+
+table {
+  border-collapse: collapse;
+  width: 100%;
 }
 
-@media (max-width: 860px) {
-  main { grid-template-columns: 1fr !important; }
-  main > aside { position: static; height: auto; padding: 20px !important; }
-  section { padding: 16px !important; }
-  .card { padding: 20px; border-radius: 22px; }
+th,
+td {
+  text-align: left;
+}
+
+/* ---------- Print (Download PDF / cetak invoice) ---------- */
+
+@media print {
+  body {
+    background: #ffffff;
+    color: #000000;
+  }
+
+  button {
+    display: none !important;
+  }
 }

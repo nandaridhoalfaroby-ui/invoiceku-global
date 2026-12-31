@@ -1,24 +1,43 @@
 "use client";
 
-type InvoiceLike = {
-  id: string;
-  number?: string;
-  clientName?: string;
-  client?: string;
-  currency: string;
-  total: number;
-  paidAmount?: number;
-  payments?: { amount: number }[];
-  status?: string;
-  issueDate?: string;
-  dueDate?: string;
-};
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Inv = any;
 
-function paidOf(inv: InvoiceLike): number {
-  if (typeof inv.paidAmount === "number") return inv.paidAmount;
-  if (inv.payments) return inv.payments.reduce((s, p) => s + p.amount, 0);
-  return inv.status === "paid" ? inv.total : 0;
+function totalOf(inv: Inv): number {
+  if (typeof inv.total === "number") return inv.total;
+  if (typeof inv.totalAmount === "number") return inv.totalAmount;
+  if (typeof inv.grandTotal === "number") return inv.grandTotal;
+  if (typeof inv.amount === "number") return inv.amount;
+  const itemsTotal = Array.isArray(inv.items)
+    ? inv.items.reduce(
+        (s: number, it: any) =>
+          s + (it.qty ?? it.quantity ?? 1) * (it.price ?? it.unitPrice ?? it.harga ?? 0),
+        0
+      )
+    : 0;
+  const subtotal = typeof inv.subtotal === "number" ? inv.subtotal : itemsTotal;
+  const tax =
+    typeof inv.taxAmount === "number"
+      ? inv.taxAmount
+      : typeof inv.tax === "number"
+        ? inv.tax
+        : subtotal * ((inv.taxRate ?? 0) / 100);
+  return subtotal + tax;
 }
+
+function paidOf(inv: Inv): number {
+  if (typeof inv.paidAmount === "number") return inv.paidAmount;
+  if (typeof inv.amountPaid === "number") return inv.amountPaid;
+  if (typeof inv.paid === "number") return inv.paid;
+  if (Array.isArray(inv.payments))
+    return inv.payments.reduce((s: number, p: any) => s + (p.amount ?? 0), 0);
+  return inv.status === "paid" ? totalOf(inv) : 0;
+}
+
+const currencyOf = (inv: Inv): string => inv.currency || inv.currencyCode || "IDR";
+const clientOf = (inv: Inv): string =>
+  inv.clientName || inv.client?.name || inv.client || "Client";
+const numberOf = (inv: Inv): string => inv.number || inv.invoiceNumber || inv.id || "";
 
 function formatMoney(currency: string, amount: number): string {
   try {
@@ -33,29 +52,26 @@ function formatMoney(currency: string, amount: number): string {
   }
 }
 
-type Totals = Record<string, number>;
-
-function groupByCurrency(invoices: InvoiceLike[], pick: (inv: InvoiceLike) => number): [string, number][] {
-  const totals: Totals = {};
+function groupByCurrency(invoices: Inv[], pick: (inv: Inv) => number): [string, number][] {
+  const totals: Record<string, number> = {};
   for (const inv of invoices) {
     const value = pick(inv);
-    if (value > 0) totals[inv.currency] = (totals[inv.currency] || 0) + value;
+    if (value > 0) totals[currencyOf(inv)] = (totals[currencyOf(inv)] || 0) + value;
   }
   return Object.entries(totals).sort((a, b) => b[1] - a[1]);
 }
 
-function MoneyLines({ rows, emptyText, big }: { rows: [string, number][]; emptyText: string; big?: boolean }) {
-  if (rows.length === 0) {
-    return <p className="mt-2 text-2xl font-black text-zinc-500">{emptyText}</p>;
-  }
+function MoneyLines({ rows, emptyText }: { rows: [string, number][]; emptyText: string }) {
+  if (rows.length === 0)
+    return <p style={{ margin: "8px 0 0", fontSize: 24, fontWeight: 900, color: "#71717a" }}>{emptyText}</p>;
   return (
-    <div className="mt-2 space-y-1">
+    <div style={{ marginTop: 8, display: "grid", gap: 4 }}>
       {rows.map(([currency, amount], i) => (
-        <div key={currency} className="flex items-baseline justify-between gap-3">
-          <span className="rounded-md bg-[#FFC837]/15 px-1.5 py-0.5 text- font-black tracking-widest text-[#FFC837]">
+        <div key={currency} style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
+          <span style={{ background: "rgba(255,200,55,.15)", color: "#FFC837", borderRadius: 6, padding: "2px 6px", fontSize: 10, fontWeight: 900, letterSpacing: 2 }}>
             {currency}
           </span>
-          <span className={`${big && i === 0 ? "text-2xl" : "text-lg"} font-black text-white`}>
+          <span style={{ fontSize: i === 0 ? 24 : 18, fontWeight: 900, color: "#fff" }}>
             {formatMoney(currency, amount)}
           </span>
         </div>
@@ -64,74 +80,111 @@ function MoneyLines({ rows, emptyText, big }: { rows: [string, number][]; emptyT
   );
 }
 
-export default function Dashboard({ invoices }: { invoices: InvoiceLike[] }) {
+const card: React.CSSProperties = {
+  background: "#18181b",
+  border: "2px solid #27272a",
+  borderRadius: 24,
+  padding: 20,
+  boxShadow: "0 20px 40px rgba(0,0,0,.35)",
+};
+const label: React.CSSProperties = {
+  margin: 0, fontSize: 11, fontWeight: 900, letterSpacing: 2, color: "#a1a1aa",
+};
+const note: React.CSSProperties = {
+  margin: "12px 0 0", fontSize: 12, fontWeight: 700, color: "#71717a",
+};
+
+export default function Dashboard({
+  invoices,
+  t,
+  setPage,
+}: {
+  invoices: Inv[];
+  t?: any;
+  setPage?: (page: string) => void;
+}) {
   const paidRows = groupByCurrency(invoices, paidOf);
-  const invoicedRows = groupByCurrency(invoices, (inv) => inv.total);
-  const outstandingRows = groupByCurrency(invoices, (inv) => Math.max(inv.total - paidOf(inv), 0));
+  const invoicedRows = groupByCurrency(invoices, totalOf);
+  const outstandingRows = groupByCurrency(invoices, (inv) =>
+    Math.max(totalOf(inv) - paidOf(inv), 0)
+  );
 
-  const paidCount = invoices.filter((inv) => paidOf(inv) >= inv.total && inv.total > 0).length;
-  const partialCount = invoices.filter((inv) => paidOf(inv) > 0 && paidOf(inv) < inv.total).length;
-  const unpaidCount = invoices.filter((inv) => paidOf(inv) === 0).length;
-
+  const paidCount = invoices.filter((i) => paidOf(i) >= totalOf(i) && totalOf(i) > 0).length;
+  const partialCount = invoices.filter((i) => paidOf(i) > 0 && paidOf(i) < totalOf(i)).length;
+  const unpaidCount = invoices.filter((i) => paidOf(i) === 0).length;
   const recent = [...invoices].slice(-5).reverse();
 
   return (
-    <div className="space-y-5">
-      <div>
-        <p className="text- font-black tracking-[0.25em] text-[#FFC837]">INVOICEKU GLOBAL</p>
-        <h1 className="mt-1 text-3xl font-black text-white">Dashboard</h1>
-        <p className="mt-1 text-sm font-medium text-zinc-400">
-          {invoices.length} invoices • {paidCount} paid • {partialCount} partial • {unpaidCount} unpaid
-        </p>
+    <div style={{ display: "grid", gap: 20 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
+        <div>
+          <p style={{ margin: 0, fontSize: 11, fontWeight: 900, letterSpacing: 4, color: "#FFC837" }}>
+            INVOICEKU GLOBAL
+          </p>
+          <h1 style={{ margin: "4px 0 0", fontSize: 30, fontWeight: 900, color: "#fff" }}>
+            {t?.dashboard || "Dashboard"}
+          </h1>
+          <p style={{ margin: "4px 0 0", fontSize: 14, fontWeight: 600, color: "#a1a1aa" }}>
+            {invoices.length} invoices • {paidCount} paid • {partialCount} partial • {unpaidCount} unpaid
+          </p>
+        </div>
+        {setPage && (
+          <button
+            onClick={() => setPage("buat")}
+            style={{ background: "#FFC837", color: "#18181b", border: "none", borderRadius: 999, padding: "12px 20px", fontWeight: 900, cursor: "pointer" }}
+          >
+            + {t?.create || "Create Invoice"}
+          </button>
+        )}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded- border-2 border-[#FFC837]/40 bg-zinc-900 p-5 shadow-xl">
-          <p className="text- font-black tracking-widest text-zinc-400">💰 TOTAL PAID</p>
-          <MoneyLines rows={paidRows} emptyText="No payments yet" big />
-          <p className="mt-3 text-xs font-bold text-zinc-500">Grouped by currency, nothing mixed.</p>
+      <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
+        <div style={{ ...card, border: "2px solid rgba(255,200,55,.4)" }}>
+          <p style={label}>💰 {(t?.totalPaid || "Total Paid").toUpperCase()}</p>
+          <MoneyLines rows={paidRows} emptyText="No payments yet" />
+          <p style={note}>Grouped by currency, nothing mixed.</p>
         </div>
-
-        <div className="rounded- border-2 border-zinc-800 bg-zinc-900 p-5 shadow-xl">
-          <p className="text- font-black tracking-widest text-zinc-400">🧾 TOTAL INVOICED</p>
-          <MoneyLines rows={invoicedRows} emptyText="No invoices yet" big />
-          <p className="mt-3 text-xs font-bold text-zinc-500">All invoices ever created.</p>
+        <div style={card}>
+          <p style={label}>🧾 {(t?.totalInvoice || "Total Invoiced").toUpperCase()}</p>
+          <MoneyLines rows={invoicedRows} emptyText="No invoices yet" />
+          <p style={note}>All invoices ever created.</p>
         </div>
-
-        <div className="rounded- border-2 border-zinc-800 bg-zinc-900 p-5 shadow-xl">
-          <p className="text- font-black tracking-widest text-zinc-400">⏳ OUTSTANDING</p>
-          <MoneyLines rows={outstandingRows} emptyText="All settled 🎉" big />
-          <p className="mt-3 text-xs font-bold text-zinc-500">Still waiting to be paid.</p>
+        <div style={card}>
+          <p style={label}>⏳ {(t?.unpaid || "Outstanding").toUpperCase()}</p>
+          <MoneyLines rows={outstandingRows} emptyText="All settled 🎉" />
+          <p style={note}>Still waiting to be paid.</p>
         </div>
       </div>
 
-      <div className="rounded- border-2 border-zinc-800 bg-zinc-900 p-5 shadow-xl">
-        <div className="flex items-center justify-between">
-          <h2 className="font-black text-white">Recent Invoices</h2>
-          <span className="rounded-full bg-[#FFC837] px-3 py-1 text- font-black text-zinc-900">
+      <div style={card}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <h2 style={{ margin: 0, fontWeight: 900, color: "#fff" }}>Recent Invoices</h2>
+          <span style={{ background: "#FFC837", color: "#18181b", borderRadius: 999, padding: "4px 12px", fontSize: 11, fontWeight: 900 }}>
             {invoices.length} total
           </span>
         </div>
-        <div className="mt-4 space-y-2">
-          {recent.map((inv) => {
+        <div style={{ marginTop: 16, display: "grid", gap: 8 }}>
+          {recent.map((inv, idx) => {
+            const total = totalOf(inv);
             const paid = paidOf(inv);
-            const status = paid >= inv.total && inv.total > 0 ? "PAID" : paid > 0 ? "PARTIAL" : "UNPAID";
+            const currency = currencyOf(inv);
+            const status = paid >= total && total > 0 ? "PAID" : paid > 0 ? "PARTIAL" : "UNPAID";
             return (
-              <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-zinc-950 px-4 py-3">
+              <div key={inv.id ?? idx} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", background: "#09090b", borderRadius: 16, padding: "12px 16px" }}>
                 <div>
-                  <p className="text-sm font-black text-white">{inv.clientName || inv.client || "Client"}</p>
-                  <p className="text-xs font-bold text-zinc-500">
-                    {inv.number || inv.id} • {inv.currency}
-                    {paid > 0 && paid < inv.total ? ` • paid ${formatMoney(inv.currency, paid)}` : ""}
+                  <p style={{ margin: 0, fontSize: 14, fontWeight: 900, color: "#fff" }}>{clientOf(inv)}</p>
+                  <p style={{ margin: "2px 0 0", fontSize: 12, fontWeight: 700, color: "#71717a" }}>
+                    {numberOf(inv)} • {currency}
+                    {paid > 0 && paid < total ? ` • paid ${formatMoney(currency, paid)}` : ""}
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-black text-white">{formatMoney(inv.currency, inv.total)}</span>
-                  <span className={`rounded-full px-2.5 py-1 text- font-black ${
-                    status === "PAID" ? "bg-emerald-400 text-zinc-900"
-                    : status === "PARTIAL" ? "bg-[#FFC837] text-zinc-900"
-                    : "bg-zinc-800 text-zinc-300"
-                  }`}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span style={{ fontWeight: 900, color: "#fff" }}>{formatMoney(currency, total)}</span>
+                  <span style={{
+                    borderRadius: 999, padding: "4px 10px", fontSize: 10, fontWeight: 900,
+                    background: status === "PAID" ? "#34d399" : status === "PARTIAL" ? "#FFC837" : "#27272a",
+                    color: status === "UNPAID" ? "#d4d4d8" : "#18181b",
+                  }}>
                     {status}
                   </span>
                 </div>
@@ -139,7 +192,9 @@ export default function Dashboard({ invoices }: { invoices: InvoiceLike[] }) {
             );
           })}
           {recent.length === 0 && (
-            <p className="py-6 text-center text-sm font-bold text-zinc-500">No invoices yet. Create your first one.</p>
+            <p style={{ padding: "24px 0", textAlign: "center", fontSize: 14, fontWeight: 700, color: "#71717a" }}>
+              No invoices yet. Create your first one.
+            </p>
           )}
         </div>
       </div>
