@@ -115,6 +115,22 @@ export default function Sidebar({ page, setPage, lang, setLang }: any) {
           IDR • USD • JPY • SGD<br />MYR • GBP • AUD
         </p>
       </div>
+
+      <a
+        href="https://shippibility.com/invoiceku-global?ref=badge&utm_source=badge&utm_medium=embed"
+        target="_blank"
+        rel="noopener"
+        style={{ display: "block", marginTop: 14 }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="https://shippibility.com/badge-directory/invoiceku-global.svg?theme=dark"
+          alt="InvoiceKu Global on shippibility"
+          width={220}
+          height={54}
+          style={{ width: "100%", height: "auto", display: "block" }}
+        />
+      </a>
     </aside>
   );
 }
