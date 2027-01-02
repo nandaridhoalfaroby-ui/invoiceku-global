@@ -1,43 +1,60 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-body",
+  display: "swap",
+  weight: ["400", "500", "600", "700", "800"],
+});
 
 export const metadata: Metadata = {
-  title: "InvoiceKu Global — Buat Invoice Multi Mata Uang",
+  metadataBase: new URL("https://invoiceku-global.vercel.app"),
+  title: {
+    default: "InvoiceKu Global — Buat Invoice Multi Mata Uang",
+    template: "%s | InvoiceKu Global",
+  },
   description:
-    "Buat invoice global untuk UMKM dan freelancer: 7 negara, 7 mata uang, pajak otomatis PPN GST VAT, kirim via WhatsApp dan email.",
+    "Buat invoice buat klien di 7 negara, pajaknya kehitung sendiri. Kirim lewat WhatsApp atau email, beres.",
   keywords: ["invoice", "buat invoice", "invoice online", "UMKM", "freelancer", "InvoiceKu"],
   authors: [{ name: "Nanda Ridho Alfa Roby" }],
+  creator: "Nanda Ridho Alfa Roby",
+  applicationName: "InvoiceKu Global",
+  category: "finance",
+  referrer: "strict-origin-when-cross-origin",
+  alternates: { canonical: "/" },
   openGraph: {
-    title: "InvoiceKu Global — Buat Invoice Multi Mata Uang",
-    description:
-      "Invoice 7 negara, 7 mata uang, pajak otomatis. Buat UMKM dan freelancer.",
-    siteName: "InvoiceKu Global",
+    type: "website",
     locale: "id_ID",
     alternateLocale: ["en_US"],
-    type: "website",
+    url: "/",
+    siteName: "InvoiceKu Global",
+    title: "InvoiceKu Global — Buat Invoice Multi Mata Uang",
+    description:
+      "Buat invoice buat klien di 7 negara, pajaknya kehitung sendiri. Kirim lewat WhatsApp atau email, beres.",
   },
   twitter: {
     card: "summary",
-    title: "InvoiceKu Global",
-    description: "Buat invoice multi mata uang untuk UMKM dan freelancer.",
+    title: "InvoiceKu Global — Buat Invoice Multi Mata Uang",
+    description:
+      "Buat invoice buat klien di 7 negara, pajaknya kehitung sendiri. Kirim lewat WhatsApp atau email, beres.",
   },
-  robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: "#08080d",
   colorScheme: "dark",
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="id">
+    <html lang="id" className={jakarta.variable}>
       <body>{children}</body>
     </html>
   );

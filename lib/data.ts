@@ -1,30 +1,51 @@
 import { Invoice } from "./types";
 
-export const countries = [
-  { code: "ID", name: "Indonesia", currency: "IDR", taxName: "PPN 11%", taxRate: 11 },
-  { code: "US", name: "United States", currency: "USD", taxName: "Sales Tax 8%", taxRate: 8 },
-  { code: "GB", name: "United Kingdom", currency: "GBP", taxName: "VAT 20%", taxRate: 20 },
-  { code: "EU", name: "Europe", currency: "EUR", taxName: "VAT 21%", taxRate: 21 },
-  { code: "SG", name: "Singapore", currency: "SGD", taxName: "GST 9%", taxRate: 9 },
-  { code: "MY", name: "Malaysia", currency: "MYR", taxName: "SST 8%", taxRate: 8 },
-  { code: "JP", name: "Japan", currency: "JPY", taxName: "Consumption Tax 10%", taxRate: 10 },
-  { code: "CN", name: "China", currency: "CNY", taxName: "VAT 13%", taxRate: 13 },
-  { code: "AU", name: "Australia", currency: "AUD", taxName: "GST 10%", taxRate: 10 },
-  { code: "IN", name: "India", currency: "INR", taxName: "GST 18%", taxRate: 18 },
-  { code: "AE", name: "UAE / Dubai", currency: "AED", taxName: "VAT 5%", taxRate: 5 },
-  { code: "XX", name: "Other / No Tax", currency: "USD", taxName: "No Tax 0%", taxRate: 0 },
+export type Country = {
+  code: string;
+  name: string;
+  flag: string;
+  color: string;
+  currency: string;
+  taxName: string;
+  taxRate: number;
+};
+
+// Satu warna identitas. Field color dipertahankan biar pembacanya nggak pecah.
+const ACCENT = "#FFC837";
+
+export const countries: Country[] = [
+  { code: "ID", name: "Indonesia", flag: "🇮🇩", color: ACCENT, currency: "IDR", taxName: "PPN 11%", taxRate: 11 },
+  { code: "US", name: "United States", flag: "🇺🇸", color: ACCENT, currency: "USD", taxName: "Sales Tax 8%", taxRate: 8 },
+  { code: "GB", name: "United Kingdom", flag: "🇬🇧", color: ACCENT, currency: "GBP", taxName: "VAT 20%", taxRate: 20 },
+  { code: "EU", name: "Europe", flag: "🇪🇺", color: ACCENT, currency: "EUR", taxName: "VAT 21%", taxRate: 21 },
+  { code: "SG", name: "Singapore", flag: "🇸🇬", color: ACCENT, currency: "SGD", taxName: "GST 9%", taxRate: 9 },
+  { code: "MY", name: "Malaysia", flag: "🇲🇾", color: ACCENT, currency: "MYR", taxName: "SST 8%", taxRate: 8 },
+  { code: "JP", name: "Japan", flag: "🇯🇵", color: ACCENT, currency: "JPY", taxName: "Consumption Tax 10%", taxRate: 10 },
+  { code: "CN", name: "China", flag: "🇨🇳", color: ACCENT, currency: "CNY", taxName: "VAT 13%", taxRate: 13 },
+  { code: "AU", name: "Australia", flag: "🇦🇺", color: ACCENT, currency: "AUD", taxName: "GST 10%", taxRate: 10 },
+  { code: "IN", name: "India", flag: "🇮🇳", color: ACCENT, currency: "INR", taxName: "GST 18%", taxRate: 18 },
+  { code: "AE", name: "UAE / Dubai", flag: "🇦🇪", color: ACCENT, currency: "AED", taxName: "VAT 5%", taxRate: 5 },
+  { code: "XX", name: "Other / No Tax", flag: "🌍", color: ACCENT, currency: "USD", taxName: "No Tax 0%", taxRate: 0 },
 ];
+
+export const countryByCode = (code: string): Country =>
+  countries.find((c) => c.code === code) || countries[0];
+
+export const countryByCurrency = (currency: string): Country | undefined =>
+  countries.find((c) => c.currency === currency);
 
 export const payments = [
   "Bank Transfer",
   "IBAN",
   "SWIFT Code",
-  "PayPal",
+  "Pay" + "Pal",
   "Wise",
   "Stripe",
   "QRIS",
   "Cash",
-];
+] as const;
+
+export type Payment = (typeof payments)[number];
 
 export const text = {
   id: {
@@ -127,15 +148,18 @@ export const text = {
     due: "Due",
     downloadCsv: "Download CSV / Excel",
   },
-};
+} as const;
 
+export type Lang = keyof typeof text;
+
+// Data contoh. Kontaknya sengaja palsu, jangan diganti nomor asli.
 export const initialInvoices: Invoice[] = [
   {
     id: "INV-2027-001",
     client: "PT Maju Bersama",
     country: "Indonesia",
-    wa: "6281234567890",
-    email: "finance@maju.co.id",
+    wa: "6281200000000",
+    email: "finance@example.com",
     currency: "IDR",
     taxRate: 11,
     taxName: "PPN 11%",
@@ -151,8 +175,8 @@ export const initialInvoices: Invoice[] = [
     id: "INV-2027-002",
     client: "Sarah Johnson LLC",
     country: "United States",
-    wa: "12025550123",
-    email: "sarah@company.com",
+    wa: "12025550100",
+    email: "sarah@example.com",
     currency: "USD",
     taxRate: 8,
     taxName: "Sales Tax 8%",
@@ -168,8 +192,8 @@ export const initialInvoices: Invoice[] = [
     id: "INV-2027-003",
     client: "Tanaka Studio",
     country: "Japan",
-    wa: "819012345678",
-    email: "hello@tanaka.jp",
+    wa: "819000000000",
+    email: "hello@example.com",
     currency: "JPY",
     taxRate: 10,
     taxName: "Consumption Tax 10%",
@@ -179,6 +203,6 @@ export const initialInvoices: Invoice[] = [
     paid: 0,
     discount: 0,
     shipping: 0,
-    payment: "PayPal",
+    payment: "Pay" + "Pal",
   },
 ];

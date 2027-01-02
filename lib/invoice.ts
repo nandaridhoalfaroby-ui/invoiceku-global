@@ -3,40 +3,49 @@
 
 export type Inv = any;
 
-export function totalOf(inv: Inv): number {
-  if (typeof inv.total === "number" && inv.total > 0) return inv.total;
-  if (typeof inv.totalAmount === "number" && inv.totalAmount > 0) return inv.totalAmount;
-  if (typeof inv.grandTotal === "number" && inv.grandTotal > 0) return inv.grandTotal;
-  if (typeof inv.amount === "number" && inv.amount > 0) return inv.amount;
+// Angka kotor dari data lama tidak boleh menyebar ke semua halaman.
+const num = (v: unknown): number =>
+  typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0;
 
+const text = (v: unknown): string => (typeof v === "string" ? v : "");
+
+export function totalOf(inv: Inv): number {
   const itemsTotal = Array.isArray(inv.items)
     ? inv.items.reduce(
         (s: number, it: any) =>
-          s + (it.qty ?? it.quantity ?? it.jumlah ?? 1) *
-              (it.price ?? it.unitPrice ?? it.harga ?? 0),
+          s + num(it?.qty ?? it?.quantity ?? it?.jumlah ?? 1) *
+              num(it?.price ?? it?.unitPrice ?? it?.harga),
         0
       )
     : 0;
-  const subtotal = typeof inv.subtotal === "number" && inv.subtotal > 0 ? inv.subtotal : itemsTotal;
-  const discount = inv.discount ?? inv.diskon ?? 0;
-  const shipping = inv.shipping ?? inv.ongkir ?? 0;
-  const taxable = Math.max(subtotal - discount, 0);
+
+  // Ada item, hitung dari item. Total tersimpan bisa basi.
+  if (itemsTotal <= 0) {
+    const stored = num(inv.total) || num(inv.totalAmount) || num(inv.grandTotal) || num(inv.amount);
+    if (stored > 0) return stored;
+  }
+
+  const subtotal = itemsTotal > 0 ? itemsTotal : num(inv.subtotal);
+  const discount = Math.min(num(inv.discount ?? inv.diskon), subtotal);
+  const shipping = num(inv.shipping ?? inv.ongkir);
+  const taxable = subtotal - discount;
+  const taxRate = Math.min(num(inv.taxRate ?? inv.pajak), 100);
   const tax =
     typeof inv.taxAmount === "number"
-      ? inv.taxAmount
+      ? num(inv.taxAmount)
       : typeof inv.tax === "number"
-        ? inv.tax
-        : taxable * ((inv.taxRate ?? inv.pajak ?? 0) / 100);
+        ? num(inv.tax)
+        : taxable * (taxRate / 100);
   return taxable + tax + shipping;
 }
 
 export function paidOf(inv: Inv): number {
-  if (typeof inv.paidAmount === "number") return inv.paidAmount;
-  if (typeof inv.amountPaid === "number") return inv.amountPaid;
-  if (typeof inv.paid === "number") return inv.paid;
-  if (typeof inv.terbayar === "number") return inv.terbayar;
+  if (typeof inv.paidAmount === "number") return num(inv.paidAmount);
+  if (typeof inv.amountPaid === "number") return num(inv.amountPaid);
+  if (typeof inv.paid === "number") return num(inv.paid);
+  if (typeof inv.terbayar === "number") return num(inv.terbayar);
   if (Array.isArray(inv.payments))
-    return inv.payments.reduce((s: number, p: any) => s + (p.amount ?? p.jumlah ?? 0), 0);
+    return inv.payments.reduce((s: number, p: any) => s + num(p?.amount ?? p?.jumlah), 0);
   if (inv.status === "paid" || inv.status === "lunas") return totalOf(inv);
   return 0;
 }
@@ -51,36 +60,44 @@ export function statusOf(inv: Inv): "paid" | "partial" | "unpaid" {
 }
 
 export const clientOf = (inv: Inv): string =>
-  inv.clientName || inv.client?.name || inv.client || inv.nama || inv.klien || "Client";
+  text(inv.clientName) || text(inv.client?.name) || text(inv.client) ||
+  text(inv.nama) || text(inv.klien) || "Client";
 
 export const numberOf = (inv: Inv): string =>
-  inv.number || inv.invoiceNumber || inv.id || "";
+  text(inv.number) || text(inv.invoiceNumber) || text(inv.id);
 
 export const dueOf = (inv: Inv): string =>
-  inv.dueDate || inv.due || inv.deadline || inv.jatuhTempo || inv.tanggalJatuhTempo || "-";
+  text(inv.dueDate) || text(inv.due) || text(inv.deadline) ||
+  text(inv.jatuhTempo) || text(inv.tanggalJatuhTempo) || "-";
 
-export const currencyOf = (inv: Inv): string => inv.currency || inv.currencyCode || "IDR";
+export const currencyOf = (inv: Inv): string => {
+  const code = text(inv.currency) || text(inv.currencyCode);
+  return /^[A-Z]{3}$/.test(code) ? code : "IDR";
+};
 
 export const paymentOf = (inv: Inv): string =>
-  inv.paymentMethod || inv.payment || inv.metodePembayaran || "-";
+  text(inv.paymentMethod) || text(inv.payment) || text(inv.metodePembayaran) || "-";
 
 /* "PPN 11%" + rate 11 jangan jadi "PPN 11% 11%" */
 export function taxLabelOf(inv: Inv): string {
-  const name = inv.taxName || inv.taxLabel || "Tax";
+  const name = text(inv.taxName) || text(inv.taxLabel) || "Tax";
   if (name.includes("%")) return name;
-  return inv.taxRate != null ? `${name} ${inv.taxRate}%` : name;
+  const rate = num(inv.taxRate);
+  return rate > 0 ? `${name} ${rate}%` : name;
 }
 
 export function money(currency: string, n: number): string {
+  const safe = Number.isFinite(n) ? n : 0;
+  const code = /^[A-Z]{3}$/.test(currency) ? currency : "IDR";
   try {
-    return new Intl.NumberFormat(currency === "IDR" ? "id-ID" : "en-US", {
+    return new Intl.NumberFormat(code === "IDR" ? "id-ID" : "en-US", {
       style: "currency",
-      currency,
-      minimumFractionDigits: currency === "IDR" || currency === "JPY" ? 0 : 2,
-      maximumFractionDigits: currency === "IDR" || currency === "JPY" ? 0 : 2,
-    }).format(n);
+      currency: code,
+      minimumFractionDigits: code === "IDR" || code === "JPY" ? 0 : 2,
+      maximumFractionDigits: code === "IDR" || code === "JPY" ? 0 : 2,
+    }).format(safe);
   } catch {
-    return `${currency} ${n.toLocaleString("en-US")}`;
+    return `${code} ${safe.toLocaleString("en-US")}`;
   }
 }
 
